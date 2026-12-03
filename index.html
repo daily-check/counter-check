@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Counter Check</title>
+<style>
+:root{--bg:#050807;--surface:#0c1411;--ink:#eef3f0;--muted:#8fa39b;--line:#1e342b;--accent:#14573f;--accent2:#3fae86;--accent-ink:#fff;--done:#5b6d66;--soft:#0a1f18;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next",Avenir,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+main{max-width:680px;margin:0 auto;padding:0 16px 60px}
+.hero{padding:34px 4px 22px}
+.eyebrow{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);font-weight:700}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:2.3rem;margin:6px 0 6px;letter-spacing:-.015em;font-weight:700}
+.sub{color:var(--muted);margin:0}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.branches button{text-align:left;padding:22px 18px;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s,transform .15s}
+.branches button b{display:block;font-size:1.15rem;margin-bottom:4px}
+.branches button span{font-size:.85rem;color:var(--muted)}
+.branches button:hover,.branches button:focus-visible{border-color:var(--accent);outline:none;transform:translateY(-1px)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:12px 0;z-index:5}
+.bar-card{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:14px 16px}
+.bar-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar-row b{font-size:1.1rem}
+.bar-row small{display:block;opacity:.8;font-size:.82rem}
+.chg{background:rgba(255,255,255,.16);color:inherit;border:0;border-radius:999px;font:inherit;font-size:.82rem;padding:7px 13px;cursor:pointer}
+.track{height:7px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:12px;overflow:hidden}
+.fill{height:100%;background:#fff;width:0;transition:width .25s}
+.count{font-size:.82rem;margin-top:8px;opacity:.9}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);padding:4px 2px 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+section h2{margin:0;padding:13px 16px;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-bottom:1px solid var(--line)}
+section h2 span{color:var(--muted);font-weight:500;letter-spacing:0;text-transform:none;font-size:.85rem}
+section h2.complete span{color:var(--accent2);font-weight:700}
+label{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;min-height:52px}
+label:last-child{border-bottom:0}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;border:2px solid var(--muted);border-radius:8px;margin:0;display:grid;place-content:center;cursor:pointer;background:var(--surface)}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{content:"✓";color:var(--accent-ink);font-weight:700;font-size:17px;line-height:1}
+input:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+label.on .nm{color:var(--done);text-decoration:line-through}
+.nm{flex:1;min-width:0}
+.mk{flex:none;width:14px;height:14px;border-radius:50%;display:none}
+.mk.red{display:block;background:#d92d20}
+.mk.yellow{display:block;background:#f5c518}
+.exp{flex:none;width:8.6rem;font:inherit;font-size:.8rem;padding:6px 7px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.done-msg{background:var(--soft);color:var(--accent2);border:1px solid var(--accent2);padding:14px 16px;border-radius:14px;text-align:center;font-weight:700;margin-bottom:14px}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;font:inherit;font-weight:700;font-size:1rem;padding:16px;cursor:pointer}
+.link{background:none;border:0;color:var(--muted);font:inherit;font-size:.88rem;cursor:pointer;padding:8px}
+.hint{font-size:.78rem;color:var(--muted);text-align:center;margin:0}
+.byrow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.byrow span{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.byrow input{flex:1;min-width:0;font:inherit;padding:8px 10px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lowform{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:12px 16px}
+@media (max-width:520px){.lowform{grid-template-columns:1fr}}
+.lowform select,.lowform input{font:inherit;font-size:.9rem;padding:10px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-width:0}
+.add{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;font:inherit;font-weight:700;padding:10px 18px;cursor:pointer}
+.lowrow{display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid var(--line)}
+.lowrow small{display:block;color:var(--muted)}
+.rm{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;font:inherit;font-size:.8rem;padding:6px 10px;cursor:pointer}
+.lowempty{margin:0;padding:6px 16px 14px;color:var(--muted);font-size:.9rem}
+.lowact{padding:12px 16px 16px}
+.lowact .primary{width:100%}
+.primary:disabled{opacity:.4;cursor:default}
+#print{display:none}
+@media print{
+ @page{margin:14mm}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff;color:#000}
+ #app{display:none!important}
+ #print{display:block;font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#000}
+ #print h1{font-size:20pt;margin:0}
+ #print .meta{display:flex;justify-content:space-between;border-bottom:2px solid #24493f;padding-bottom:8px;margin-bottom:10px}
+ #print .sum{display:flex;gap:18px;margin:8px 0 14px;font-size:10pt}
+ #print h3{margin:14px 0 4px;font-size:11pt;background:#24493f;color:#fff;padding:5px 8px;break-after:avoid}
+ #print table{width:100%;border-collapse:collapse}
+ #print th{text-align:left;font-size:9pt;color:#555;border-bottom:1px solid #999;padding:3px 6px}
+ #print td{padding:4px 6px;border-bottom:1px solid #ddd}
+ #print tr{break-inside:avoid}
+ #print tr.r td{background:#fde4e1}
+ #print tr.y td{background:#fff6cc}
+ #print .c{width:48px;text-align:center;font-weight:700}
+ #print .d{width:84px}
+ #print .s{width:150px}
+ #print .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="print"></div>
+<script>
+var SECTIONS=[
+{n:"Freezer",i:["Marbled mud pie","Lotus mud pie","Oreo mud pie","Lazy mud pie","Oreo ice cream","Strawberry ice cream","Lemon ice cream","Vanilla ice cream","Chocolate ice cream","Cheese cake ice cream","Brownies frozen","Lazy cake frozen",{t:"Lazy Tarboosh",only:"Black Barn"}]},
+{n:"Cups - counter",i:["Brownies",{t:"Chewy cookies",only:"Black Barn"},"Nescafe","Sweet n low","Coffee mate","Nespresso decaf","Nespresso","Tea","Black Pepper","Salt",{t:"Nutella",only:"RD Jbeil"},"Collagen","Baby pink","Pitaya powder","Wines and alcohols"]},
+{n:"Main - counter",i:["Lotus crumbs","Oreo crumbs","Digestive crumbs","Caramelized hazelnuts",{t:"Lotus spread",only:"RD Jbeil"},"Tabasco","Blossom water","Quat","Nesquick","Grenadine syrup"]},
+{n:"Fridge 1",i:["Almaza","Elmir","Perrier","Iced tea peach","Rim","Almaza light","Beirut beer","Beirut beer light","Heineken","Evervess","3 house wines","Iced tea mango","Iced tea red fruits","Iced tea tropical","Apple juice","Pineapple juice","Lemon juice","Lemon wheels","Fresh orange juice","Carrots","Strawberries","Raspberries","Mineral water"]},
+{n:"Fridge 2/3",i:["Chocolate syrup","Salted caramel","Whipped cream","Mint","Pancakes","Lazy cake thawed",{t:"Lazy tarboosh thawed",only:"Black Barn"},"Strawberry syrup","Mustard dijon","Cheese cake filling","Cranberry juice","Can diet Miranda","Can diet 7up","Diet iced tea peach","Can Miranda","Can diet Pepsi","Can Pepsi","Can 7up","Can Black Pepsi"]},
+{n:"BIB ROOM",i:["CO nozzle sign %","7up","Diet 7up","Diet Pepsi","Pepsi","Miranda"]}
+];
+var BRANCHES=[["RD Jbeil","Counter check"],["Black Barn","Counter check"]];
+var app=document.getElementById("app");
+var branch=null,checks={},expiry={},low=[],mode="report",by="";
+
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function key(){return "countercheck:"+branch+":"+today()}
+function expKey(){return "countercheck:expiry:"+branch}
+function readJSON(k){try{var r=localStorage.getItem(k);return r?(JSON.parse(r)||{}):{}}catch(e){return {}}}
+function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function getBranch(){try{return localStorage.getItem("countercheck:branch")}catch(e){return null}}
+function setBranch(b){try{if(b)localStorage.setItem("countercheck:branch",b);else localStorage.removeItem("countercheck:branch")}catch(e){}}
+function markFor(v){if(!v)return "";var t=today();if(v<=t)return "red";if(v.slice(0,7)===t.slice(0,7))return "yellow";return ""}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function itemsFor(sec){return sec.i.map(function(x){return typeof x==="string"?{t:x}:x}).filter(function(x){return !x.only||x.only===branch})}
+function fmt(v){if(!v)return "—";var p=v.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+
+function home(){
+  branch=null;setBranch(null);
+  app.innerHTML='<div class="hero"><div class="eyebrow">Daily inventory</div><h1>Counter Check</h1><p class="sub">Select your branch to begin today’s check.</p></div><div class="branches">'+BRANCHES.map(function(b,i){return '<button data-b="'+i+'"><b>'+b[0]+'</b><span>Start daily check →</span></button>'}).join("")+'</div>';
+  app.querySelectorAll("button").forEach(function(btn){btn.onclick=function(){pick(BRANCHES[btn.dataset.b][0])}});
+}
+function lowKey(){return "countercheck:low:"+branch+":"+today()}
+function pick(b){branch=b;setBranch(b);checks=readJSON(key());expiry=readJSON(expKey());low=readJSON(lowKey()).items||[];by=readJSON(byKey()).name||"";render()}
+
+function render(){
+  var total=0,html="";
+  SECTIONS.forEach(function(s,si){
+    var its=itemsFor(s);total+=its.length;
+    html+='<section><h2><b>'+esc(s.n)+'</b><span class="sc"></span></h2>';
+    its.forEach(function(it){
+      var id=s.n+"|"+it.t;
+      html+='<label><input type="checkbox" data-id="'+esc(id)+'"><span class="nm">'+esc(it.t)+'</span><i class="mk"></i><input type="date" class="exp" aria-label="Expiry date for '+esc(it.t)+'" data-id="'+esc(id)+'"></label>';
+    });
+    html+='</section>';
+  });
+  var dt=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  app.innerHTML='<div class="hero" style="padding-bottom:6px"><div class="eyebrow">Counter Check</div></div><div class="bar"><div class="bar-card"><div class="bar-row"><div><b>'+branch+'</b><small>'+dt+'</small></div><button class="chg" id="chg">Change branch</button></div><div class="track"><div class="fill" id="fill"></div></div><div class="count" id="count"></div></div></div><div class="byrow"><span>Sheet created by</span><input id="by" type="text" maxlength="40" placeholder="Enter your name" aria-label="Name of the person creating today’s sheet"></div><div class="legend"><span><i style="background:#d92d20"></i>Expires today / expired</span><span><i style="background:#f5c518"></i>Expires this month</span></div><div id="msg"></div>'+html+lowHTML()+'<div class="actions"><button class="primary" id="pdf">Print / Save as PDF</button><p class="hint">In the print window choose “Save as PDF”.</p><button class="link" id="reset">Clear today’s checks</button></div>';
+  app.querySelectorAll("input[type=checkbox]").forEach(function(cb){
+    cb.checked=!!checks[cb.dataset.id];
+    cb.onchange=function(){if(cb.checked)checks[cb.dataset.id]=1;else delete checks[cb.dataset.id];writeJSON(key(),checks);update(total)};
+  });
+  app.querySelectorAll("input.exp").forEach(function(d){
+    d.value=expiry[d.dataset.id]||"";
+    var mk=d.parentNode.querySelector(".mk");
+    function paint(){var m=markFor(d.value);mk.className="mk "+m;mk.title=m==="red"?"Expires today or expired":m==="yellow"?"Expires this month":""}
+    paint();
+    d.onchange=function(){if(d.value)expiry[d.dataset.id]=d.value;else delete expiry[d.dataset.id];writeJSON(expKey(),expiry);paint()};
+  });
+  document.getElementById("chg").onclick=home;
+  wireLow();wireBy();
+  document.getElementById("pdf").onclick=function(){mode="report";buildPrint();window.print()};
+  document.getElementById("reset").onclick=function(){if(confirm("Clear all checks for today at "+branch+"?")){checks={};writeJSON(key(),checks);render()}};
+  update(total);
+}
+
+function update(total){
+  var done=0;
+  app.querySelectorAll("section").forEach(function(sec){
+    var cbs=sec.querySelectorAll("input[type=checkbox]"),d=0;
+    cbs.forEach(function(cb){var on=cb.checked;cb.parentNode.classList.toggle("on",on);if(on)d++});
+    done+=d;
+    var h=sec.querySelector("h2");
+    h.querySelector(".sc").textContent=d===cbs.length?"Done ✓":d+" / "+cbs.length;
+    h.classList.toggle("complete",d===cbs.length);
+  });
+  document.getElementById("fill").style.width=(total?done/total*100:0)+"%";
+  document.getElementById("count").textContent=done+" of "+total+" items checked";
+  document.getElementById("msg").innerHTML=done===total?'<div class="done-msg">All items checked for today ✓</div>':"";
+}
+
+function buildPrint(){
+  if(!branch)return;
+  var total=0,done=0,red=0,yel=0,body="";
+  SECTIONS.forEach(function(s){
+    var rows="";
+    itemsFor(s).forEach(function(it){
+      var id=s.n+"|"+it.t,ck=!!checks[id],ex=expiry[id],m=markFor(ex),st="";
+      total++;if(ck)done++;
+      if(m==="red"){red++;st='<span class="dot" style="background:#d92d20"></span>'+(ex<today()?"Expired":"Expires today")}
+      else if(m==="yellow"){yel++;st='<span class="dot" style="background:#f5c518"></span>Expires this month'}
+      rows+='<tr class="'+(m==="red"?"r":m==="yellow"?"y":"")+'"><td class="c">'+(ck?"✓":"–")+'</td><td>'+esc(it.t)+'</td><td class="d">'+fmt(ex)+'</td><td class="s">'+st+'</td></tr>';
+    });
+    body+='<h3>'+esc(s.n)+'</h3><table><thead><tr><th class="c">Checked</th><th>Item</th><th class="d">Expiry</th><th class="s">Status</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  });
+  var dt=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("print").innerHTML='<div class="meta"><div><h1>Counter Check</h1><div>'+esc(branch)+'</div></div><div style="text-align:right">Daily report<br>'+dt+byLine()+'</div></div><div class="sum"><span><b>Checked:</b> '+done+' / '+total+'</span><span><b>Expires today / expired:</b> '+red+'</span><span><b>Expires this month:</b> '+yel+'</span></div>'+body;
+}
+function byKey(){return "countercheck:by:"+branch+":"+today()}
+function wireBy(){var i=document.getElementById("by");i.value=by;i.oninput=function(){by=i.value;writeJSON(byKey(),{name:by})}}
+function byLine(){var n=by.trim();return '<br>Created by: '+(n?'<b>'+esc(n)+'</b>':'______________________')}
+function lowHTML(){
+  var opts='<option value="">Choose item…</option>';
+  SECTIONS.forEach(function(s){opts+='<optgroup label="'+esc(s.n)+'">'+itemsFor(s).map(function(it){return '<option value="'+esc(s.n+'|'+it.t)+'">'+esc(it.t)+'</option>'}).join("")+'</optgroup>'});
+  return '<section><h2><b>Low stock list</b><span id="lowc"></span></h2><div class="lowform"><select id="lowsel" aria-label="Item">'+opts+'</select><input id="lownote" type="text" placeholder="Note (e.g. 2 left)" aria-label="Note"><button class="add" id="lowadd">Add</button></div><div id="lowlist"></div><div class="lowact"><button class="primary" id="lowpdf">Print low stock list as PDF</button></div></section>';
+}
+function saveLow(){writeJSON(lowKey(),{items:low})}
+function renderLow(){
+  var el=document.getElementById("lowlist");
+  document.getElementById("lowc").textContent=low.length?low.length+(low.length>1?" items":" item"):"Empty";
+  document.getElementById("lowpdf").disabled=!low.length;
+  el.innerHTML=low.length?low.map(function(x,i){return '<div class="lowrow"><div class="nm"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+(x.n?' · '+esc(x.n):'')+'</small></div><button class="rm" data-i="'+i+'" aria-label="Remove '+esc(x.t)+'">Remove</button></div>'}).join(""):'<p class="lowempty">No items added yet.</p>';
+  el.querySelectorAll(".rm").forEach(function(b){b.onclick=function(){low.splice(+b.dataset.i,1);saveLow();renderLow()}});
+}
+function wireLow(){
+  document.getElementById("lowadd").onclick=function(){
+    var sel=document.getElementById("lowsel"),note=document.getElementById("lownote");
+    if(!sel.value)return;
+    var p=sel.value.split("|"),t=p.slice(1).join("|");
+    if(low.some(function(x){return x.s===p[0]&&x.t===t}))return;
+    low.push({s:p[0],t:t,n:note.value.trim()});
+    saveLow();sel.value="";note.value="";renderLow();
+  };
+  document.getElementById("lowpdf").onclick=function(){mode="low";buildLow();window.print()};
+  renderLow();
+}
+function buildLow(){
+  if(!branch)return;
+  var dt=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  var rows=low.map(function(x,i){return '<tr><td class="c">'+(i+1)+'</td><td>'+esc(x.t)+'</td><td class="d" style="width:110px">'+esc(x.s)+'</td><td class="s">'+esc(x.n)+'</td></tr>'}).join("");
+  document.getElementById("print").innerHTML='<div class="meta"><div><h1>Counter Check</h1><div>'+esc(branch)+'</div></div><div style="text-align:right">Low stock list<br>'+dt+byLine()+'</div></div><div class="sum"><span><b>Items partially out of stock:</b> '+low.length+'</span></div><table><thead><tr><th class="c">#</th><th>Item</th><th class="d" style="width:110px">Section</th><th class="s">Note</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+window.addEventListener("beforeprint",function(){if(mode==="low")buildLow();else buildPrint()});
+
+var saved=getBranch();
+if(saved&&BRANCHES.some(function(b){return b[0]===saved}))pick(saved);else home();
+</script>
+</body>
+</html>
