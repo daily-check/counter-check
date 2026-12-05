@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Counter Check</title>
 <meta name="theme-color" content="#050807">
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Counter Check">
@@ -52,7 +54,12 @@ label.on .nm{color:var(--done);text-decoration:line-through}
 .nm{flex:1;min-width:0}
 .mk{flex:none;width:14px;height:14px;border-radius:50%;display:none}
 .mk.red{display:block;background:#d92d20}
+.mk.orange{display:block;background:#f97316}
 .mk.yellow{display:block;background:#f5c518}
+.remind{background:#3a0f0c;border:1px solid #d92d20;color:#ffd9d5;border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.remind ul{margin:6px 0 4px;padding-left:20px}
+.remtom{margin-top:6px;color:#ffd0a8;font-size:.9rem}
+.rembtn{margin-top:8px;background:none;border:1px solid currentColor;color:inherit;border-radius:999px;font:inherit;font-size:.82rem;padding:6px 12px;cursor:pointer}
 .exp{flex:none;width:8.6rem;font:inherit;font-size:.8rem;padding:6px 7px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .done-msg{background:var(--soft);color:var(--accent2);border:1px solid var(--accent2);padding:14px 16px;border-radius:14px;text-align:center;font-weight:700;margin-bottom:14px}
 .actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}
@@ -90,6 +97,7 @@ label.on .nm{color:var(--done);text-decoration:line-through}
  #print tr{break-inside:avoid}
  #print tr.r td{background:#fde4e1}
  #print tr.y td{background:#fff6cc}
+ #print tr.o td{background:#ffe5cc}
  #print .c{width:48px;text-align:center;font-weight:700}
  #print .d{width:84px}
  #print .s{width:150px}
@@ -101,26 +109,31 @@ label.on .nm{color:var(--done);text-decoration:line-through}
 <main id="app"></main>
 <div id="print"></div>
 <script>
+var SYNC_URL="",SYNC_KEY="cc-9e4a0ef5db88ea20";
+var ONESIGNAL_APP_ID="";
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+if(ONESIGNAL_APP_ID){window.OneSignalDeferred.push(async function(OneSignal){var base=location.pathname.replace(/[^\/]*$/,"");await OneSignal.init({appId:ONESIGNAL_APP_ID,serviceWorkerPath:base.slice(1)+"OneSignalSDKWorker.js",serviceWorkerParam:{scope:base}})})}
 var SECTIONS=[
 {n:"Freezer",i:["Marbled mud pie","Lotus mud pie","Oreo mud pie","Lazy mud pie","Oreo ice cream","Strawberry ice cream","Lemon ice cream","Vanilla ice cream","Chocolate ice cream","Cheese cake ice cream","Brownies frozen","Lazy cake frozen",{t:"Lazy Tarboosh",only:"Black Barn"}]},
-{n:"Cups - counter",i:["Brownies",{t:"Chewy cookies",only:"Black Barn"},"Nescafe","Sweet n low","Coffee mate","Nespresso decaf","Nespresso","Tea","Black Pepper","Salt",{t:"Nutella",only:"RD Jbeil"},"Collagen","Baby pink","Pitaya powder","Wines and alcohols"]},
+{n:"Cups - counter",i:["Brownies",{t:"Chewy cookies",only:"Black Barn"},"Nescafe","Sweet n low","Coffee mate","Nespresso decaf","Nespresso","Tea","Pure green tea","Green and mint","Lemon & ginger","Peppermint","Forest & fruits","Camomille","Earl grey","English breakfast","Black Pepper","Salt",{t:"Nutella",only:"RD Jbeil"},"Collagen","Baby pink","Pitaya powder","Wines and alcohols"]},
 {n:"Main - counter",i:["Lotus crumbs","Oreo crumbs","Digestive crumbs","Caramelized hazelnuts",{t:"Lotus spread",only:"RD Jbeil"},"Tabasco","Blossom water","Quat","Nesquick","Grenadine syrup"]},
 {n:"Fridge 1",i:["Almaza","Elmir","Perrier","Iced tea peach","Rim","Almaza light","Beirut beer","Beirut beer light","Heineken","Evervess","3 house wines","Iced tea mango","Iced tea red fruits","Iced tea tropical","Apple juice","Pineapple juice","Lemon juice","Lemon wheels","Fresh orange juice","Carrots","Strawberries","Raspberries","Mineral water"]},
-{n:"Fridge 2/3",i:["Chocolate syrup","Salted caramel","Whipped cream","Mint","Pancakes","Lazy cake thawed",{t:"Lazy tarboosh thawed",only:"Black Barn"},"Strawberry syrup","Mustard dijon","Cheese cake filling","Cranberry juice","Can diet Miranda","Can diet 7up","Diet iced tea peach","Can Miranda","Can diet Pepsi","Can Pepsi","Can 7up","Can Black Pepsi"]},
+{n:"Fridge 2/3",i:["Chocolate syrup","Salted caramel","Milk","Whipped cream","Mint","Pancakes","Lazy cake thawed",{t:"Lazy tarboosh thawed",only:"Black Barn"},"Strawberry syrup","Mustard dijon","Cheese cake filling","Cranberry juice","Can diet Miranda","Can diet 7up","Diet iced tea peach","Can Miranda","Can diet Pepsi","Can Pepsi","Can 7up","Can Black Pepsi"]},
 {n:"BIB ROOM",i:["CO nozzle sign %","7up","Diet 7up","Diet Pepsi","Pepsi","Miranda"]}
 ];
 var BRANCHES=[["RD Jbeil","Counter check"],["Black Barn","Counter check"]];
 var app=document.getElementById("app");
 var branch=null,checks={},expiry={},low=[],mode="report",by="";
 
-function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function today(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Beirut",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}catch(e){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}}
+function beirutHour(){try{return parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Beirut",hour:"2-digit",hourCycle:"h23"}).format(new Date()),10)}catch(e){return new Date().getHours()}}
 function key(){return "countercheck:"+branch+":"+today()}
 function expKey(){return "countercheck:expiry:"+branch}
 function readJSON(k){try{var r=localStorage.getItem(k);return r?(JSON.parse(r)||{}):{}}catch(e){return {}}}
 function writeJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function getBranch(){try{return localStorage.getItem("countercheck:branch")}catch(e){return null}}
 function setBranch(b){try{if(b)localStorage.setItem("countercheck:branch",b);else localStorage.removeItem("countercheck:branch")}catch(e){}}
-function markFor(v){if(!v)return "";var t=today();if(v<=t)return "red";if(v.slice(0,7)===t.slice(0,7))return "yellow";return ""}
+function markFor(v){if(!v)return "";var t=today();if(v<=t)return "red";if(v===tomorrowStr())return "orange";if(v.slice(0,7)===t.slice(0,7))return "yellow";return ""}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function itemsFor(sec){return sec.i.map(function(x){return typeof x==="string"?{t:x}:x}).filter(function(x){return !x.only||x.only===branch})}
 function fmt(v){if(!v)return "—";var p=v.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
@@ -131,7 +144,7 @@ function home(){
   app.querySelectorAll("button").forEach(function(btn){btn.onclick=function(){pick(BRANCHES[btn.dataset.b][0])}});
 }
 function lowKey(){return "countercheck:low:"+branch+":"+today()}
-function pick(b){branch=b;setBranch(b);checks=readJSON(key());expiry=readJSON(expKey());low=readJSON(lowKey()).items||[];by=readJSON(byKey()).name||"";render()}
+function pick(b){branch=b;setBranch(b);checks=readJSON(key());expiry=readJSON(expKey());low=readJSON(lowKey()).items||[];by=readJSON(byKey()).name||"";render();syncPull()}
 
 function render(){
   var total=0,html="";
@@ -145,7 +158,7 @@ function render(){
     html+='</section>';
   });
   var dt=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  app.innerHTML='<div class="hero" style="padding-bottom:6px"><div class="eyebrow">Counter Check</div></div><div class="bar"><div class="bar-card"><div class="bar-row"><div><b>'+branch+'</b><small>'+dt+'</small></div><button class="chg" id="chg">Change branch</button></div><div class="track"><div class="fill" id="fill"></div></div><div class="count" id="count"></div></div></div><div class="byrow"><span>Sheet created by</span><input id="by" type="text" maxlength="40" placeholder="Enter your name" aria-label="Name of the person creating today’s sheet"></div><div class="legend"><span><i style="background:#d92d20"></i>Expires today / expired</span><span><i style="background:#f5c518"></i>Expires this month</span></div><div id="msg"></div>'+html+lowHTML()+'<div class="actions"><button class="primary" id="pdf">Print / Save as PDF</button><p class="hint">In the print window choose “Save as PDF”.</p><button class="link" id="reset">Clear today’s checks</button></div>';
+  app.innerHTML='<div class="hero" style="padding-bottom:6px"><div class="eyebrow">Counter Check</div></div><div class="bar"><div class="bar-card"><div class="bar-row"><div><b>'+branch+'</b><small>'+dt+'</small></div><button class="chg" id="chg">Change branch</button></div><div class="track"><div class="fill" id="fill"></div></div><div class="count" id="count"></div></div></div><div class="byrow"><span>Sheet created by</span><input id="by" type="text" maxlength="40" placeholder="Enter your name" aria-label="Name of the person creating today’s sheet"></div><div class="legend"><span><i style="background:#d92d20"></i>Expired / expires today</span><span><i style="background:#f97316"></i>Expires tomorrow</span><span><i style="background:#f5c518"></i>Expires this month</span></div><div id="rem"></div><div id="msg"></div>'+html+lowHTML()+'<div class="actions"><button class="primary" id="pdf">Print / Save as PDF</button>'+(ONESIGNAL_APP_ID?'<button class="rembtn" id="pushon" style="align-self:center">Turn on 11 PM reminders on this device</button>':'')+'<p class="hint">In the print window choose “Save as PDF”.</p><button class="link" id="reset">Clear today’s checks</button></div>';
   app.querySelectorAll("input[type=checkbox]").forEach(function(cb){
     cb.checked=!!checks[cb.dataset.id];
     cb.onchange=function(){if(cb.checked)checks[cb.dataset.id]=1;else delete checks[cb.dataset.id];writeJSON(key(),checks);update(total)};
@@ -153,13 +166,15 @@ function render(){
   app.querySelectorAll("input.exp").forEach(function(d){
     d.value=expiry[d.dataset.id]||"";
     var mk=d.parentNode.querySelector(".mk");
-    function paint(){var m=markFor(d.value);mk.className="mk "+m;mk.title=m==="red"?"Expires today or expired":m==="yellow"?"Expires this month":""}
+    function paint(){var m=markFor(d.value);mk.className="mk "+m;mk.title=m==="red"?"Expired or expires today":m==="orange"?"Expires tomorrow":m==="yellow"?"Expires this month":""}
     paint();
-    d.onchange=function(){if(d.value)expiry[d.dataset.id]=d.value;else delete expiry[d.dataset.id];writeJSON(expKey(),expiry);paint()};
+    d.onchange=function(){if(d.value)expiry[d.dataset.id]=d.value;else delete expiry[d.dataset.id];writeJSON(expKey(),expiry);paint();renderReminder(false);syncPush()};
   });
   document.getElementById("chg").onclick=home;
-  wireLow();wireBy();
+  wireLow();wireBy();renderReminder(true);
   document.getElementById("pdf").onclick=function(){mode="report";buildPrint();window.print()};
+  var po=document.getElementById("pushon");
+  if(po)po.onclick=function(){window.OneSignalDeferred.push(function(OS){try{OS.Notifications.requestPermission()}catch(e){}})};
   document.getElementById("reset").onclick=function(){if(confirm("Clear all checks for today at "+branch+"?")){checks={};writeJSON(key(),checks);render()}};
   update(total);
 }
@@ -181,20 +196,56 @@ function update(total){
 
 function buildPrint(){
   if(!branch)return;
-  var total=0,done=0,red=0,yel=0,body="";
+  var total=0,done=0,red=0,orn=0,yel=0,body="";
   SECTIONS.forEach(function(s){
     var rows="";
     itemsFor(s).forEach(function(it){
       var id=s.n+"|"+it.t,ck=!!checks[id],ex=expiry[id],m=markFor(ex),st="";
       total++;if(ck)done++;
       if(m==="red"){red++;st='<span class="dot" style="background:#d92d20"></span>'+(ex<today()?"Expired":"Expires today")}
+      else if(m==="orange"){orn++;st='<span class="dot" style="background:#f97316"></span>Expires tomorrow'}
       else if(m==="yellow"){yel++;st='<span class="dot" style="background:#f5c518"></span>Expires this month'}
-      rows+='<tr class="'+(m==="red"?"r":m==="yellow"?"y":"")+'"><td class="c">'+(ck?"✓":"–")+'</td><td>'+esc(it.t)+'</td><td class="d">'+fmt(ex)+'</td><td class="s">'+st+'</td></tr>';
+      rows+='<tr class="'+(m==="red"?"r":m==="orange"?"o":m==="yellow"?"y":"")+'"><td class="c">'+(ck?"✓":"–")+'</td><td>'+esc(it.t)+'</td><td class="d">'+fmt(ex)+'</td><td class="s">'+st+'</td></tr>';
     });
     body+='<h3>'+esc(s.n)+'</h3><table><thead><tr><th class="c">Checked</th><th>Item</th><th class="d">Expiry</th><th class="s">Status</th></tr></thead><tbody>'+rows+'</tbody></table>';
   });
   var dt=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  document.getElementById("print").innerHTML='<div class="meta"><div><h1>Counter Check</h1><div>'+esc(branch)+'</div></div><div style="text-align:right">Daily report<br>'+dt+byLine()+'</div></div><div class="sum"><span><b>Checked:</b> '+done+' / '+total+'</span><span><b>Expires today / expired:</b> '+red+'</span><span><b>Expires this month:</b> '+yel+'</span></div>'+body;
+  document.getElementById("print").innerHTML='<div class="meta"><div><h1>Counter Check</h1><div>'+esc(branch)+'</div></div><div style="text-align:right">Daily report<br>'+dt+byLine()+'</div></div><div class="sum"><span><b>Checked:</b> '+done+' / '+total+'</span><span><b>Expired / today:</b> '+red+'</span><span><b>Tomorrow:</b> '+orn+'</span><span><b>Expires this month:</b> '+yel+'</span></div>'+body;
+}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function tomorrowStr(){var p=today().split("-");return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+1)).toISOString().slice(0,10)}
+function dueItems(){
+  var out={red:[],orange:[]};
+  SECTIONS.forEach(function(s){itemsFor(s).forEach(function(it){var m=markFor(expiry[s.n+"|"+it.t]);if(m==="red"||m==="orange")out[m].push(it.t)})});
+  return out;
+}
+function renderReminder(notify){
+  var el=document.getElementById("rem");if(!el)return;
+  var d=dueItems();
+  if(!d.red.length&&!d.orange.length){el.innerHTML="";return}
+  var h='<div class="remind">';
+  if(d.red.length)h+='<b>Reminder: expired or expiring today</b><ul>'+d.red.map(function(n){return '<li>'+esc(n)+'</li>'}).join("")+'</ul>';
+  if(d.orange.length)h+='<div class="remtom"><b>Expires tomorrow:</b> '+d.orange.map(function(n){return esc(n)}).join(", ")+'</div>';
+  if(!ONESIGNAL_APP_ID&&"Notification" in window&&Notification.permission==="default")h+='<button class="rembtn" id="remon">Turn on notifications</button>';
+  else if(!ONESIGNAL_APP_ID&&"Notification" in window&&Notification.permission==="granted")h+='<div class="remtom">Notification set for 11:00 PM Beirut time. Keep this page open.</div>';
+  el.innerHTML=h+'</div>';
+  var b=document.getElementById("remon");
+  if(b)b.onclick=function(){try{Notification.requestPermission().then(function(){renderReminder(true)})}catch(e){}};
+  if(notify&&d.red.length&&beirutHour()>=23&&!ONESIGNAL_APP_ID&&"Notification" in window&&Notification.permission==="granted"){
+    var k="countercheck:notified:"+branch+":"+today(),seen=null;
+    try{seen=localStorage.getItem(k)}catch(e){}
+    if(!seen){try{new Notification("Counter Check - "+branch,{body:"Expired or expiring today: "+d.red.join(", ")});localStorage.setItem(k,"1")}catch(e){}}
+  }
+}
+setInterval(function(){if(branch)renderReminder(true)},60000);
+function syncPush(){if(!SYNC_URL)return;try{fetch(SYNC_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:SYNC_KEY,branch:branch,expiry:expiry})}).catch(function(){})}catch(e){}}
+function syncPull(){
+  if(!SYNC_URL)return;var b=branch;
+  fetch(SYNC_URL+"?key="+encodeURIComponent(SYNC_KEY)+"&branch="+encodeURIComponent(b)).then(function(r){return r.json()}).then(function(j){
+    if(b!==branch||!j||!j.ok)return;
+    if(j.expiry&&Object.keys(j.expiry).length){expiry=j.expiry;writeJSON(expKey(),expiry);render()}
+    else if(Object.keys(expiry).length)syncPush();
+  }).catch(function(){});
 }
 function byKey(){return "countercheck:by:"+branch+":"+today()}
 function wireBy(){var i=document.getElementById("by");i.value=by;i.oninput=function(){by=i.value;writeJSON(byKey(),{name:by})}}
